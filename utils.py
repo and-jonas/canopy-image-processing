@@ -3,6 +3,13 @@ import numpy as np
 from matplotlib import pyplot as plt
 
 
+def get_images(folder):
+    return sorted(
+        p for p in folder.iterdir()
+        if p.is_file() and p.suffix in {".jpg", ".jpeg", ".JPG", ".JPEG"}
+    )
+
+
 def find_marker(image, corner_fraction=0.1, min_area_fraction=0.005, max_area_fraction=0.5):
     h, w = image.shape[:2]
     rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
@@ -61,5 +68,8 @@ def find_marker(image, corner_fraction=0.1, min_area_fraction=0.005, max_area_fr
     else:
         best_idx = int(np.argmax(scores))
 
-    return rois[best_idx], scores[best_idx]
+        best_corner = list(corners.keys())[best_idx]
+
+
+    return rois[best_idx], scores[best_idx], best_corner
     

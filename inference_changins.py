@@ -92,7 +92,8 @@ for d in tqdm(
     pred.predict(
         images_src=d,
         export_dst=export_dst,
-        sample_step=15
+        sample_step=15,
+        sample_random=True
     )
 
 # get metrics for each plot directory
@@ -119,6 +120,6 @@ for d in tqdm(
         src_root=Path(str(d).replace("B_Data", "E_Work")) / "predictions",
         rgb_root=d,
         export_root=Path(str(d).replace("B_Data", "E_Work")) / "predictions",
-        sample_step=15
+        match_predictions=True
         )
     vis.visualize(parallel=True)
