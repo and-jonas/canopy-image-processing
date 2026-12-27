@@ -55,25 +55,32 @@ PLOT_DIRS = [
     if d.is_dir() and re.fullmatch(r"[A-Za-z0-9]{11}", d.name)
 ]
 
-print(f'found {len(PLOT_DIRS)} plot directories to process')
+PLOT_DIRS = sorted(PLOT_DIRS)
 
-# split up list of plots into task lists to assign to different GPUs, if available
-if "SLURM_ARRAY_TASK_ID" in os.environ and "SLURM_ARRAY_TASK_COUNT" in os.environ:
-    task_id = int(os.environ["SLURM_ARRAY_TASK_ID"])
-    num_tasks = int(os.environ["SLURM_ARRAY_TASK_COUNT"])
-    PLOT_DIRS_TASK = PLOT_DIRS[task_id::num_tasks]
-else:
-    PLOT_DIRS_TASK = PLOT_DIRS
-    task_id = 0
+# temporary
+PLOT_DIRS = PLOT_DIRS[:20]
+
+
+print(f"Found {len(PLOT_DIRS)} plot directories to process")
+
+task_id = int(os.environ.get("SLURM_ARRAY_TASK_ID", 0))
+num_tasks = int(os.environ.get("SLURM_ARRAY_TASK_COUNT", 1))
+
+PLOT_DIRS_TASK = PLOT_DIRS[task_id::num_tasks]
+
+print(
+    f"Task {task_id}/{num_tasks - 1}: "
+    f"assigned {len(PLOT_DIRS_TASK)} plot directories"
+)
 
 # intialize predictor (adapt to canopy images!!)
 pred = Predictor(config_name='changins_canopy')
 
 # predict each plot directory, skipping those that have already been processed
 for d in tqdm(
-    [PLOT_DIRS_TASK[0]], 
+    PLOT_DIRS_TASK,
     desc=f"Task {task_id}",
-    position=task_id,
+    position=0,
     leave=True
     ):
 
@@ -84,14 +91,15 @@ for d in tqdm(
 
     pred.predict(
         images_src=d,
-        export_dst=export_dst
+        export_dst=export_dst,
+        sample_step=15
     )
 
 # get metrics for each plot directory
 for d in tqdm(
-    [PLOT_DIRS_TASK[0]], 
+    PLOT_DIRS_TASK,
     desc=f"Task {task_id}",
-    position=task_id,
+    position=0,
     leave=True
     ):
     export_dst = Path(str(d).replace("B_Data", "E_Work")) / "predictions"
@@ -100,9 +108,9 @@ for d in tqdm(
 
 # visualize
 for d in tqdm(
-    [PLOT_DIRS_TASK[0]], 
+    PLOT_DIRS_TASK,
     desc=f"Task {task_id}",
-    position=task_id,
+    position=0,
     leave=True
     ):
     vis = CanopyVisualizer(
